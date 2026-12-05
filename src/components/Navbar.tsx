@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { CABOT_LOGO_URL } from '../lib/assets';
 
 interface NavbarProps {
   activeView: 'marketing' | 'portal';
@@ -24,7 +25,7 @@ export function Navbar({
           className="flex items-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E61E32] rounded"
         >
           <img
-            src="/assets/aistudio/Logo1_e304cd4e.jpg"
+            src={CABOT_LOGO_URL}
             alt="CabotFire"
             className="h-10 sm:h-11 w-auto object-contain"
           />

@@ -11,6 +11,7 @@ import type {
 } from '../types/portal';
 import { formatUkDate, isValidPostcode } from '../lib/validation';
 import type { CreateSiteInput } from '../lib/portalService';
+import { CABOT_LOGO_URL } from '../lib/assets';
 
 const CATEGORIES: SystemCategory[] = [
   'L1',
@@ -750,7 +751,7 @@ export function CertificateModal({
         <div className="flex items-start justify-between pb-5 border-b border-zinc-200">
           <div>
             <img
-              src="/assets/aistudio/Logo1_e304cd4e.jpg"
+              src={CABOT_LOGO_URL}
               alt="CabotFire"
               className="h-9 w-auto object-contain -ml-1 mb-2"
             />

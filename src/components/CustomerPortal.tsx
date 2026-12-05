@@ -32,6 +32,7 @@ import { daysUntilDue, formatUkDate } from '../lib/validation';
 import { ComplianceBadge } from './ComplianceBadge';
 import { RegisterSiteModal } from './PortalModals';
 import { SiteDetailView } from './SiteDetailView';
+import { CABOT_LOGO_URL } from '../lib/assets';
 
 interface CustomerPortalProps {
   user: User | null;
@@ -191,7 +192,7 @@ export function CustomerPortal({
       <div className="min-h-[calc(100vh-4rem)] bg-zinc-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-zinc-200 rounded-xl p-8">
           <img
-            src="/assets/aistudio/Logo1_e304cd4e.jpg"
+            src={CABOT_LOGO_URL}
             alt="CabotFire"
             className="h-10 w-auto object-contain -ml-1 mb-4"
           />

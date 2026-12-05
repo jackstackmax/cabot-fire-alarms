@@ -15,6 +15,7 @@ import type { User } from 'firebase/auth';
 import { ResilientImage } from './ResilientImage';
 import { isValidEmail, isValidPostcode } from '../lib/validation';
 import { submitServiceInquiry } from '../lib/portalService';
+import { CABOT_LOGO_URL, withBase } from '../lib/assets';
 
 interface MarketingSiteProps {
   user: User | null;
@@ -189,7 +190,7 @@ export function MarketingSite({
             <div className="lg:col-span-6">
               <div className="h-full min-h-[320px] lg:min-h-[440px] rounded-xl overflow-hidden border border-zinc-200 bg-zinc-900">
                 <ResilientImage
-                  src="/src/assets/images/hero_fire_alarm_panel_1796503340914.jpg"
+                  src={withBase('src/assets/images/hero_fire_alarm_panel_1796503340914.jpg')}
                   alt="Commercial addressable fire alarm control panel mounted in a modern Bristol reception"
                   fallbackTitle="CabotFire Alarm Control Systems"
                   className="w-full h-full object-cover"
@@ -258,7 +259,7 @@ export function MarketingSite({
             </div>
             <div className="md:col-span-5 min-h-[220px] bg-zinc-100">
               <ResilientImage
-                src="/src/assets/images/service_detector_testing_1796503341021.jpg"
+                src={withBase('src/assets/images/service_detector_testing_1796503341021.jpg')}
                 alt="Fire alarm engineer testing ceiling optical smoke detector with telescopic test pole"
                 fallbackTitle="Detector Functional Testing"
                 className="w-full h-full object-cover"
@@ -270,7 +271,7 @@ export function MarketingSite({
           <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden flex flex-col justify-between">
             <div className="h-48 bg-zinc-100 border-b border-zinc-200">
               <ResilientImage
-                src="/src/assets/images/service_panel_diagnostics_1796503341323.jpg"
+                src={withBase('src/assets/images/service_panel_diagnostics_1796503341323.jpg')}
                 alt="Engineer measuring standby battery voltage on an addressable fire alarm panel"
                 fallbackTitle="Panel & Battery Diagnostics"
                 className="w-full h-full object-cover"
@@ -357,7 +358,7 @@ export function MarketingSite({
 
               <div className="rounded-xl overflow-hidden border border-zinc-200 aspect-[4/3] bg-zinc-100">
                 <ResilientImage
-                  src="/src/assets/images/bristol_commercial_site_1796503341363.jpg"
+                  src={withBase('src/assets/images/bristol_commercial_site_1796503341363.jpg')}
                   alt="Contemporary brick and glass commercial office building at Bristol Harbourside"
                   fallbackTitle="Bristol Commercial Fire Alarm Maintenance"
                   className="w-full h-full object-cover"
@@ -770,7 +771,7 @@ export function MarketingSite({
         <div className="max-w-[1280px] mx-auto px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           <div>
             <img
-              src="/assets/aistudio/Logo1_e304cd4e.jpg"
+              src={CABOT_LOGO_URL}
               alt="CabotFire"
               className="h-9 w-auto object-contain -ml-1"
             />
