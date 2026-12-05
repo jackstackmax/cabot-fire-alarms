@@ -1,0 +1,476 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account metadata and role assignment for Cabot Fire Alarms portal users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "engineer"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "companyName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Strictly isolated user PII contact record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Authorized Cabot Fire Alarms engineer/admin grant document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "engineerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "engineerName", "createdAt"]
+    },
+    "AlarmSite": {
+      "title": "AlarmSite",
+      "description": "Registered customer property and fire alarm installation tracked for BS 5839 maintenance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerCompany": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "addressLine": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "postcode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "pattern": "^[A-Za-z0-9 ]{2,16}$"
+        },
+        "siteContactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "siteContactPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "panelManufacturer": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "systemCategory": {
+          "type": "string",
+          "enum": ["L1", "L2", "L3", "L4", "L5", "M", "P1", "P2", "BS 5839-6 Grade A", "BS 5839-6 Grade D"]
+        },
+        "systemType": {
+          "type": "string",
+          "enum": ["Addressable", "Conventional", "Two-Wire", "Wireless Hybrid"]
+        },
+        "deviceCount": {
+          "type": "integer"
+        },
+        "zoneCount": {
+          "type": "integer"
+        },
+        "serviceFrequencyMonths": {
+          "type": "integer"
+        },
+        "lastServiceDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "nextServiceDue": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "complianceStatus": {
+          "type": "string",
+          "enum": ["Compliant", "Due Soon", "Overdue", "Remedial Required"]
+        },
+        "contractTier": {
+          "type": "string",
+          "enum": ["Standard 6-Monthly", "Comprehensive 24/7", "Quarterly High-Risk"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerCompany",
+        "siteName",
+        "addressLine",
+        "postcode",
+        "siteContactName",
+        "siteContactPhone",
+        "panelManufacturer",
+        "systemCategory",
+        "systemType",
+        "deviceCount",
+        "zoneCount",
+        "serviceFrequencyMonths",
+        "lastServiceDate",
+        "nextServiceDue",
+        "complianceStatus",
+        "contractTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceVisit": {
+      "title": "ServiceVisit",
+      "description": "Scheduled or completed BS 5839 fire alarm service inspection under a site.",
+      "type": "object",
+      "properties": {
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visitType": {
+          "type": "string",
+          "enum": ["Routine 6-Monthly", "Quarterly Inspection", "Commissioning", "Emergency Callout", "Remedial Works"]
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "completedDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "engineerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Scheduled", "Confirmed", "In Progress", "Completed", "Cancelled"]
+        },
+        "devicesTested": {
+          "type": "integer"
+        },
+        "batteryVoltageOk": {
+          "type": "boolean"
+        },
+        "sounderDbOk": {
+          "type": "boolean"
+        },
+        "certificateRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "findingsSummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "defectsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "siteId",
+        "ownerId",
+        "visitType",
+        "scheduledDate",
+        "completedDate",
+        "engineerName",
+        "status",
+        "devicesTested",
+        "batteryVoltageOk",
+        "sounderDbOk",
+        "certificateRef",
+        "findingsSummary",
+        "defectsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FaultReport": {
+      "title": "FaultReport",
+      "description": "Fire alarm panel fault, false alarm, or remedial action logged against a site.",
+      "type": "object",
+      "properties": {
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "zoneOrDevice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Advisory", "Minor Fault", "Urgent Fault", "System Offline"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Engineer Assigned", "Resolved"]
+        },
+        "engineerNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "siteId",
+        "ownerId",
+        "reportedByUid",
+        "zoneOrDevice",
+        "severity",
+        "description",
+        "status",
+        "engineerNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceInquiry": {
+      "title": "ServiceInquiry",
+      "description": "Fire alarm maintenance survey or takeover quotation request submitted through Cabot Fire Alarms.",
+      "type": "object",
+      "properties": {
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "postcode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "pattern": "^[A-Za-z0-9 ]{2,16}$"
+        },
+        "systemType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "deviceEstimate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Survey Booked", "Quoted", "Converted"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requesterUid",
+        "companyName",
+        "contactName",
+        "email",
+        "phone",
+        "postcode",
+        "systemType",
+        "deviceEstimate",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Portal user profile and role assignment."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Strictly owner/admin-only PII contact document."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Authorized Cabot Fire Alarms engineers and portal admins."
+    },
+    "/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/AlarmSite" },
+      "description": "Customer premises and fire alarm system schedules."
+    },
+    "/sites/{siteId}/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/ServiceVisit" },
+      "description": "Routine and emergency BS 5839 service visits per site."
+    },
+    "/sites/{siteId}/faults/{faultId}": {
+      "schema": { "$ref": "#/entities/FaultReport" },
+      "description": "Fault logs and remedial action tracking per site."
+    },
+    "/serviceInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ServiceInquiry" },
+      "description": "Maintenance contract and site survey requests."
+    }
+  }
+}

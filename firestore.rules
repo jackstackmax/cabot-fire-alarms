@@ -1,0 +1,365 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'jackstackai@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function parentSiteExists(siteId) {
+      return exists(/databases/$(database)/documents/sites/$(siteId));
+    }
+
+    function isParentSiteOwner(siteId) {
+      return isSignedIn() &&
+        parentSiteExists(siteId) &&
+        get(/databases/$(database)/documents/sites/$(siteId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'companyName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'companyName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.companyName is string && data.companyName.size() <= 120 &&
+        data.role in ['customer', 'engineer'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'engineerName', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'engineerName', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.engineerName is string && data.engineerName.size() >= 1 && data.engineerName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAlarmSite(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerCompany', 'siteName', 'addressLine', 'postcode',
+          'siteContactName', 'siteContactPhone', 'panelManufacturer', 'systemCategory',
+          'systemType', 'deviceCount', 'zoneCount', 'serviceFrequencyMonths',
+          'lastServiceDate', 'nextServiceDue', 'complianceStatus', 'contractTier',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ownerCompany', 'siteName', 'addressLine', 'postcode',
+          'siteContactName', 'siteContactPhone', 'panelManufacturer', 'systemCategory',
+          'systemType', 'deviceCount', 'zoneCount', 'serviceFrequencyMonths',
+          'lastServiceDate', 'nextServiceDue', 'complianceStatus', 'contractTier',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerCompany is string && data.ownerCompany.size() >= 1 && data.ownerCompany.size() <= 120 &&
+        data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 120 &&
+        data.addressLine is string && data.addressLine.size() >= 4 && data.addressLine.size() <= 200 &&
+        data.postcode is string && data.postcode.size() >= 2 && data.postcode.size() <= 16 && data.postcode.matches('^[A-Za-z0-9 ]{2,16}$') &&
+        data.siteContactName is string && data.siteContactName.size() >= 2 && data.siteContactName.size() <= 100 &&
+        data.siteContactPhone is string && data.siteContactPhone.size() >= 5 && data.siteContactPhone.size() <= 40 &&
+        data.panelManufacturer is string && data.panelManufacturer.size() >= 2 && data.panelManufacturer.size() <= 80 &&
+        data.systemCategory in ['L1', 'L2', 'L3', 'L4', 'L5', 'M', 'P1', 'P2', 'BS 5839-6 Grade A', 'BS 5839-6 Grade D'] &&
+        data.systemType in ['Addressable', 'Conventional', 'Two-Wire', 'Wireless Hybrid'] &&
+        data.deviceCount is int && data.deviceCount >= 1 && data.deviceCount <= 10000 &&
+        data.zoneCount is int && data.zoneCount >= 1 && data.zoneCount <= 512 &&
+        data.serviceFrequencyMonths is int && data.serviceFrequencyMonths in [3, 6, 12] &&
+        data.lastServiceDate is string && data.lastServiceDate.size() >= 4 && data.lastServiceDate.size() <= 32 &&
+        data.nextServiceDue is string && data.nextServiceDue.size() >= 4 && data.nextServiceDue.size() <= 32 &&
+        data.complianceStatus in ['Compliant', 'Due Soon', 'Overdue', 'Remedial Required'] &&
+        data.contractTier in ['Standard 6-Monthly', 'Comprehensive 24/7', 'Quarterly High-Risk'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceVisit(data) {
+      return data.keys().hasAll([
+          'siteId', 'ownerId', 'visitType', 'scheduledDate', 'completedDate',
+          'engineerName', 'status', 'devicesTested', 'batteryVoltageOk',
+          'sounderDbOk', 'certificateRef', 'findingsSummary', 'defectsCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'siteId', 'ownerId', 'visitType', 'scheduledDate', 'completedDate',
+          'engineerName', 'status', 'devicesTested', 'batteryVoltageOk',
+          'sounderDbOk', 'certificateRef', 'findingsSummary', 'defectsCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.siteId) &&
+        isValidId(data.ownerId) &&
+        data.visitType in ['Routine 6-Monthly', 'Quarterly Inspection', 'Commissioning', 'Emergency Callout', 'Remedial Works'] &&
+        data.scheduledDate is string && data.scheduledDate.size() >= 8 && data.scheduledDate.size() <= 32 &&
+        data.completedDate is string && data.completedDate.size() <= 32 &&
+        data.engineerName is string && data.engineerName.size() >= 1 && data.engineerName.size() <= 100 &&
+        data.status in ['Scheduled', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'] &&
+        data.devicesTested is int && data.devicesTested >= 0 && data.devicesTested <= 10000 &&
+        data.batteryVoltageOk is bool &&
+        data.sounderDbOk is bool &&
+        data.certificateRef is string && data.certificateRef.size() <= 64 &&
+        data.findingsSummary is string && data.findingsSummary.size() <= 1000 &&
+        data.defectsCount is int && data.defectsCount >= 0 && data.defectsCount <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFaultReport(data) {
+      return data.keys().hasAll([
+          'siteId', 'ownerId', 'reportedByUid', 'zoneOrDevice', 'severity',
+          'description', 'status', 'engineerNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'siteId', 'ownerId', 'reportedByUid', 'zoneOrDevice', 'severity',
+          'description', 'status', 'engineerNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.siteId) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.reportedByUid) &&
+        data.zoneOrDevice is string && data.zoneOrDevice.size() >= 1 && data.zoneOrDevice.size() <= 120 &&
+        data.severity in ['Advisory', 'Minor Fault', 'Urgent Fault', 'System Offline'] &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 600 &&
+        data.status in ['Open', 'Engineer Assigned', 'Resolved'] &&
+        data.engineerNotes is string && data.engineerNotes.size() <= 600 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceInquiry(data) {
+      return data.keys().hasAll([
+          'requesterUid', 'companyName', 'contactName', 'email', 'phone',
+          'postcode', 'systemType', 'deviceEstimate', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requesterUid', 'companyName', 'contactName', 'email', 'phone',
+          'postcode', 'systemType', 'deviceEstimate', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.requesterUid) &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 120 &&
+        data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40 &&
+        data.postcode is string && data.postcode.size() >= 2 && data.postcode.size() <= 16 && data.postcode.matches('^[A-Za-z0-9 ]{2,16}$') &&
+        data.systemType is string && data.systemType.size() >= 2 && data.systemType.size() <= 80 &&
+        data.deviceEstimate is string && data.deviceEstimate.size() >= 1 && data.deviceEstimate.size() <= 40 &&
+        data.notes is string && data.notes.size() <= 800 &&
+        data.status in ['New', 'Survey Booked', 'Quoted', 'Converted'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isEmailVerified() && isValidId(userId) && isValidUserProfile(incoming()) && (
+        (isOwner(userId) && incoming().uid == userId && incoming().role == 'customer' && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        (isAdmin() && incoming().uid == userId && incoming().createdAt == request.time && incoming().updatedAt == request.time)
+      );
+      allow update: if isEmailVerified() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+        (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'updatedAt'])) ||
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'role', 'updatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isEmailVerified() && isValidId(userId) && isValidId(docId) && isValidUserPrivateContact(incoming()) &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().uid == userId &&
+          incoming().updatedAt == request.time;
+        allow update: if isEmailVerified() && isValidId(userId) && isValidId(docId) && isValidUserPrivateContact(incoming()) &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminGrant(incoming()) &&
+        incoming().uid == adminId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminGrant(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'engineerName']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /sites/{siteId} {
+      allow get: if isSignedIn() && isValidId(siteId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified() && isValidId(siteId) && isValidAlarmSite(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+        (incoming().ownerId == request.auth.uid && incoming().complianceStatus in ['Compliant', 'Due Soon', 'Overdue']) ||
+        isAdmin()
+      );
+      allow update: if isEmailVerified() && isValidId(siteId) && isValidAlarmSite(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+        isAdmin() ||
+        (
+          existing().ownerId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ownerCompany', 'siteName', 'addressLine', 'postcode',
+            'siteContactName', 'siteContactPhone', 'panelManufacturer',
+            'systemCategory', 'systemType', 'deviceCount', 'zoneCount',
+            'contractTier', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(siteId);
+
+      match /visits/{visitId} {
+        allow get: if isSignedIn() && isValidId(siteId) && isValidId(visitId) &&
+          (isAdmin() || (existing().ownerId == request.auth.uid && isParentSiteOwner(siteId)));
+        allow list: if isSignedIn() &&
+          (isAdmin() || (existing().ownerId == request.auth.uid && isParentSiteOwner(siteId)));
+        allow create: if isEmailVerified() && isValidId(siteId) && isValidId(visitId) && isValidServiceVisit(incoming()) &&
+          parentSiteExists(siteId) &&
+          incoming().siteId == siteId &&
+          incoming().ownerId == get(/databases/$(database)/documents/sites/$(siteId)).data.ownerId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isParentSiteOwner(siteId) &&
+            incoming().ownerId == request.auth.uid &&
+            incoming().status == 'Scheduled' &&
+            incoming().completedDate == '' &&
+            incoming().certificateRef == ''
+          )
+        );
+        allow update: if isEmailVerified() && isValidId(siteId) && isValidId(visitId) && isValidServiceVisit(incoming()) &&
+          incoming().siteId == existing().siteId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isParentSiteOwner(siteId) &&
+            existing().ownerId == request.auth.uid &&
+            !(existing().status in ['Completed', 'Cancelled']) &&
+            incoming().status in ['Scheduled', 'Cancelled'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['scheduledDate', 'status', 'updatedAt'])
+          )
+        );
+        allow delete: if isAdmin() && isValidId(siteId) && isValidId(visitId);
+      }
+
+      match /faults/{faultId} {
+        allow get: if isSignedIn() && isValidId(siteId) && isValidId(faultId) &&
+          (isAdmin() || (existing().ownerId == request.auth.uid && isParentSiteOwner(siteId)));
+        allow list: if isSignedIn() &&
+          (isAdmin() || (existing().ownerId == request.auth.uid && isParentSiteOwner(siteId)));
+        allow create: if isEmailVerified() && isValidId(siteId) && isValidId(faultId) && isValidFaultReport(incoming()) &&
+          parentSiteExists(siteId) &&
+          incoming().siteId == siteId &&
+          incoming().ownerId == get(/databases/$(database)/documents/sites/$(siteId)).data.ownerId &&
+          incoming().reportedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isParentSiteOwner(siteId) &&
+            incoming().status == 'Open' &&
+            incoming().engineerNotes == ''
+          )
+        );
+        allow update: if isEmailVerified() && isValidId(siteId) && isValidId(faultId) && isValidFaultReport(incoming()) &&
+          incoming().siteId == existing().siteId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().reportedByUid == existing().reportedByUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isParentSiteOwner(siteId) &&
+            existing().status != 'Resolved' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['zoneOrDevice', 'severity', 'description', 'updatedAt'])
+          )
+        );
+        allow delete: if isAdmin() && isValidId(siteId) && isValidId(faultId);
+      }
+    }
+
+    match /serviceInquiries/{inquiryId} {
+      allow get: if isSignedIn() && isValidId(inquiryId) && (existing().requesterUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().requesterUid == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified() && isValidId(inquiryId) && isValidServiceInquiry(incoming()) &&
+        incoming().requesterUid == request.auth.uid &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() && isValidId(inquiryId) && isValidServiceInquiry(incoming()) &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+        isAdmin() ||
+        (
+          existing().requesterUid == request.auth.uid &&
+          existing().status != 'Converted' &&
+          incoming().status == existing().status &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'deviceEstimate', 'notes', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}
