@@ -753,7 +753,7 @@ export function CertificateModal({
             <img
               src={CABOT_LOGO_URL}
               alt="CabotFire"
-              className="h-9 w-auto object-contain -ml-1 mb-2"
+              className="h-11 w-auto object-contain mb-3"
             />
             <h3 className="text-xl font-bold text-zinc-900">
               BS 5839 Inspection &amp; Servicing Certificate

@@ -194,7 +194,7 @@ export function CustomerPortal({
           <img
             src={CABOT_LOGO_URL}
             alt="CabotFire"
-            className="h-10 w-auto object-contain -ml-1 mb-4"
+            className="h-12 w-auto object-contain mb-5"
           />
           <h1 className="font-display text-2xl font-bold text-zinc-900">
             Customer &amp; Engineer Service Portal

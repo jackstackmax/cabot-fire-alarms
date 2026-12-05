@@ -5,4 +5,5 @@ export function withBase(path: string): string {
   return `${normalizedBase}${normalizedPath}`;
 }
 
-export const CABOT_LOGO_URL = withBase('assets/aistudio/Logo1_e304cd4e.jpg');
+export const CABOT_LOGO_URL = withBase('assets/aistudio/cabotfire_logo.png');
+export const CABOT_LOGO_WHITE_URL = withBase('assets/aistudio/cabotfire_logo_white.png');
